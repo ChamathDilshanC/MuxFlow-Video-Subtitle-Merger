@@ -4,7 +4,7 @@
 
 - Project: MuxFlow — Video & Subtitle Merger
 - Project type: Offline Windows desktop application
-- Lifecycle: Architecture-defined; implementation source not yet present
+- Lifecycle: Initial V1 implementation present; product validation and release hardening underway
 - Target: Windows 10/11 x64
 - Stack: Tauri v2, React, TypeScript, Vite, Rust, Zustand, Tailwind CSS, MKVToolNix mkvmerge
 - Maintainer: ChamathDilshanC
@@ -23,9 +23,12 @@
 ## Verified Project State
 
 - [Implemented] Root architecture specification exists at `ARCHITECTURE.md` and `docs/ARCHITECTURE.md`.
-- [Implemented] Documentation bootstrap files are being maintained in this repository workspace.
-- [Assumption] No application source, package manifest, test suite, installer configuration, or CI workflow exists yet.
-- [Open Question] Integration branch, Git remote, GitHub repository, and verified owner email must be established before Git delivery.
+- [Implemented] Tauri v2, React/TypeScript, and Rust application source exists with Windows NSIS configuration.
+- [Implemented] Local video/subtitle import, episode pairing, merge queue, settings, and MKVToolNix integration are present.
+- [Implemented] The MuxFlow brand mark is shared by the README, favicon, app UI, Windows app icon, and NSIS installer artwork.
+- [Verified] Frontend build/tests, Rust tests, formatting, Clippy, and local Windows NSIS packaging have passed.
+- [Open Question] Public repository visibility remains pending review of commit author metadata and final redistribution compliance; the 1.0.1 package includes the upstream MKVToolNix 103.0 source archive and license notice.
+- [Assumption] No CI workflow or clean-machine installer/media integration test has been established.
 
 ## Source of Truth Hierarchy
 

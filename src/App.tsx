@@ -82,7 +82,9 @@ export default function App() {
     ...subtitles.map((file) => [file.id, file] as const),
   ]), [videos, subtitles]);
 
-  const readyCount = pairs.filter((pair) => pair.status === "matched" || pair.status === "needs_review").length;
+  const readyCount = pairs.filter((pair) =>
+    pair.status === "matched" || (pair.status === "needs_review" && pair.subtitleIds.length > 0),
+  ).length;
   const unmatchedCount = pairs.filter((pair) => pair.status === "unmatched").length;
   const conflictCount = pairs.filter((pair) => pair.status === "conflict").length;
 
@@ -110,8 +112,6 @@ export default function App() {
     try {
       const folder = await open({ directory: true, multiple: false });
       if (!folder) return;
-      const kind = (await open({ directory: false, multiple: true })) as string[] | null;
-      void kind;
       const imported = await invoke<ImportedFile[]>("import_folder", { path: folder, recursive: false });
       setVideos((current) => [...current, ...imported.filter((item) => item.kind === "video")]);
       setSubtitles((current) => [...current, ...imported.filter((item) => item.kind === "subtitle")]);
@@ -130,7 +130,9 @@ export default function App() {
       setNotice("Choose an output folder before merging.");
       return;
     }
-    const readyPairs = pairs.filter((pair) => pair.status === "matched" || pair.status === "needs_review");
+    const readyPairs = pairs.filter((pair) =>
+      (pair.status === "matched" || pair.status === "needs_review") && pair.subtitleIds.length > 0,
+    );
     if (!readyPairs.length) {
       setNotice("No ready pairs found.");
       return;
@@ -198,7 +200,7 @@ export default function App() {
   return (
     <main className="app-shell">
       <header className="titlebar">
-        <div className="brand"><span className="brand-mark">M</span><strong>MuxFlow</strong></div>
+        <div className="brand"><img className="brand-mark" src="/muxflow-logo.svg" alt="" /><strong>MuxFlow</strong></div>
         <div className="header-actions">
           <button className="button ghost" onClick={importFolder}><FolderOpen size={16} /> Import Folder</button>
           <button className="icon-button" aria-label="Settings"><SettingsIcon size={17} /></button>

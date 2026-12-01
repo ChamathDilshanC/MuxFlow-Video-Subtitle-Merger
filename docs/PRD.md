@@ -42,7 +42,7 @@ The requirements below describe the V1 product target. The desktop shell, import
 | FR-003 | Folder import | Folder import scans only the selected folder unless recursive scanning is explicitly enabled. |
 | FR-004 | Duplicate prevention | Normalized duplicate paths create only one library entry. |
 | FR-005 | Episode parsing | S01E09, S1E9, 1x09, Season/Episode, Ep09, and zero-padded variants are parsed. Quality, source, year, and release tags are not episodes. |
-| FR-006 | Conservative auto-pairing | One unique compatible candidate is auto-matched; ambiguous matches require review. |
+| FR-006 | Conservative auto-pairing | Normalize release tags and episode labels before comparing series names. A unique episode match can pair a seasonless subtitle when the imported videos contain no competing season; ambiguous or conflicting series matches require review. |
 | FR-007 | Manual pairing | Users can explicitly change, add, remove, or confirm a pairing. |
 | FR-008 | Position fallback | Position-based pairing is disabled by default and requires explicit confirmation. |
 | FR-009 | Queue processing | One merge job is active at a time. |
@@ -88,6 +88,7 @@ The requirements below describe the V1 product target. The desktop shell, import
 - Atomic settings writes
 - No network operations or accounts required
 - No broad frontend shell-command permissions
+- MKVToolNix runs without opening a console window
 - No sensitive data collection
 
 ## Security and Privacy

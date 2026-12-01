@@ -6,13 +6,16 @@ use serde_json::Value;
 use std::{
     collections::HashMap,
     fs,
-    io::{BufRead, BufReader},
+    io::{BufRead, BufReader, Read},
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{Arc, Mutex},
 };
 use tauri::{AppHandle, Emitter, Manager, State};
 use uuid::Uuid;
+
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 struct AppState {
     inner: Arc<Mutex<InnerState>>,
@@ -51,10 +54,41 @@ fn normalized_identity(path: &str) -> String {
         .to_lowercase()
 }
 
+fn series_identity(name: &str) -> Option<String> {
+    let stem = Path::new(name)
+        .file_stem()
+        .and_then(|value| value.to_str())
+        .unwrap_or(name);
+    let mut value = stem.to_lowercase();
+    value = Regex::new(r"\[[^\]]*\]|\([^)]*\)")
+        .unwrap()
+        .replace_all(&value, " ")
+        .into_owned();
+    value = Regex::new(
+        r"(?i)\b(?:season[\s._-]*[0-9]{1,2}[\s._-]*(?:episode|ep)[\s._-]*[0-9]{1,4}|s[0-9]{1,2}[\s._-]*e[0-9]{1,4}|[0-9]{1,2}x[0-9]{1,4}|(?:episode|ep)[\s._-]*[0-9]{1,4})\b",
+    )
+    .unwrap()
+    .replace_all(&value, " ")
+    .into_owned();
+
+    let release_tags = [
+        "480p", "720p", "1080p", "2160p", "4k", "8k", "x264", "x265", "h264", "h265", "hevc",
+        "web", "webdl", "dl", "webrip", "bluray", "bdrip", "hdrip", "nf", "mflix", "proper",
+        "repack",
+    ];
+    let tokens = Regex::new(r"[a-z0-9]+").unwrap();
+    let identity = tokens
+        .find_iter(&value)
+        .map(|token| token.as_str())
+        .filter(|token| !release_tags.contains(token))
+        .collect::<String>();
+    (!identity.is_empty()).then_some(identity)
+}
+
 fn episode_parse(name: &str) -> (Option<i32>, Option<i32>, Option<String>) {
     let lower = name.to_lowercase();
     let patterns = [
-        r"(?i)(?:season[\s._-]*([0-9]{1,2})[\s._-]*(?:episode|ep)[\s._-]*([0-9]{1,4})",
+        r"(?i)(?:season[\s._-]*([0-9]{1,2})[\s._-]*(?:episode|ep)[\s._-]*([0-9]{1,4}))",
         r"(?i)s([0-9]{1,2})[\s._-]*e([0-9]{1,4})",
         r"(?i)([0-9]{1,2})x([0-9]{1,4})",
         r"(?i)(?:episode|ep)[\s._-]*([0-9]{1,4})",
@@ -75,25 +109,29 @@ fn episode_parse(name: &str) -> (Option<i32>, Option<i32>, Option<String>) {
         }
     }
 
-    let quality_tags = [
-        "1080p", "720p", "480p", "2160p", "4k", "x264", "x265", "h264", "h265", "hevc", "web-dl",
-        "webrip", "bluray", "nf", "hdrip",
-    ];
-    let mut series = lower.replace(['.', '_', '-'], " ");
-    for tag in quality_tags {
-        series = series.replace(tag, " ");
-    }
-    let series = Regex::new(r"\s+")
-        .unwrap()
-        .replace_all(&series, " ")
-        .trim()
-        .to_string();
-    let series_key = if series.is_empty() {
-        None
-    } else {
-        Some(series)
-    };
+    let series_key = series_identity(name);
     (season, episode, series_key)
+}
+
+fn series_matches(video: &Option<String>, subtitle: &Option<String>) -> bool {
+    match (video, subtitle) {
+        (Some(video), Some(subtitle)) => {
+            video == subtitle
+                || (video.len().min(subtitle.len()) >= 5
+                    && (video.contains(subtitle) || subtitle.contains(video)))
+        }
+        _ => true,
+    }
+}
+
+fn hidden_command(program: impl AsRef<std::ffi::OsStr>) -> Command {
+    let mut command = Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    command
 }
 
 fn file_extension(path: &Path) -> String {
@@ -252,21 +290,28 @@ fn import_folder(
 fn auto_pair(videos: Vec<ImportedFile>, subtitles: Vec<ImportedFile>) -> Vec<Pair> {
     let mut pairs = Vec::new();
     for video in &videos {
+        let has_other_season_video = videos.iter().any(|other| {
+            other.id != video.id
+                && other.episode == video.episode
+                && matches!(
+                    (video.season, other.season),
+                    (Some(video_season), Some(other_season)) if video_season != other_season
+                )
+        });
         let candidates: Vec<&ImportedFile> = subtitles
             .iter()
             .filter(|subtitle| {
-                subtitle.season == video.season
-                    && subtitle.episode.is_some()
-                    && subtitle.episode == video.episode
+                subtitle.episode == video.episode
+                    && (subtitle.season == video.season
+                        || (subtitle.season.is_none()
+                            && video.season.is_some()
+                            && !has_other_season_video))
             })
             .collect();
         if let (Some(season), Some(episode)) = (video.season, video.episode) {
             if candidates.len() == 1 {
                 let candidate = candidates[0];
-                let same_series = match (&video.series_key, &candidate.series_key) {
-                    (Some(v), Some(s)) => v == s || v.contains(s) || s.contains(v),
-                    _ => true,
-                };
+                let same_series = series_matches(&video.series_key, &candidate.series_key);
                 pairs.push(Pair {
                     video_id: video.id.clone(),
                     subtitle_ids: if same_series {
@@ -337,7 +382,7 @@ fn find_engine(app: &AppHandle) -> EngineStatus {
     ));
     for candidate in candidates {
         if candidate.is_file() {
-            if let Ok(output) = Command::new(&candidate).arg("--version").output() {
+            if let Ok(output) = hidden_command(&candidate).arg("--version").output() {
                 let version = String::from_utf8_lossy(&output.stdout).trim().to_string();
                 if output.status.success() {
                     return EngineStatus {
@@ -366,6 +411,38 @@ fn get_engine_status(app: AppHandle) -> EngineStatus {
 
 fn emit_queue(app: &AppHandle, queue: &QueueSnapshot) {
     let _ = app.emit("muxflow://queue-state", queue);
+}
+
+fn read_engine_output<R: Read>(
+    stream: R,
+    progress_regex: Regex,
+    inner_arc: Arc<Mutex<InnerState>>,
+    app: AppHandle,
+    job_id: String,
+) -> Vec<String> {
+    let mut diagnostics = Vec::new();
+    for line in BufReader::new(stream).lines().map_while(Result::ok) {
+        if let Some(caps) = progress_regex.captures(&line) {
+            if let Ok(percent) = caps[1].parse::<u8>() {
+                update_job(
+                    &inner_arc,
+                    &app,
+                    &job_id,
+                    "running",
+                    Some(percent.min(100)),
+                    "Muxing tracks",
+                    None,
+                    None,
+                );
+            }
+        } else if !line.trim().is_empty() {
+            if diagnostics.len() == 5 {
+                diagnostics.remove(0);
+            }
+            diagnostics.push(line.chars().take(240).collect::<String>());
+        }
+    }
+    diagnostics
 }
 
 #[tauri::command]
@@ -490,7 +567,7 @@ fn start_merge(
                 temp_path.to_string_lossy().to_string(),
             ];
             if !options.preserve_original_subtitle_tracks {
-                args.extend(["--subtitle-tracks".to_string(), "!".to_string()]);
+                args.push("--no-subtitles".to_string());
             }
             args.push(video.path.clone());
             args.push("--language".to_string());
@@ -503,7 +580,7 @@ fn start_merge(
             }
             args.push(subtitle.path.clone());
 
-            let mut child = match Command::new(&engine_path)
+            let mut child = match hidden_command(&engine_path)
                 .args(&args)
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
@@ -528,23 +605,28 @@ fn start_merge(
                 let mut inner = inner_arc.lock().unwrap();
                 inner.active_pid = child.id().into();
             }
+            let stdout_reader = child.stdout.take().map(|stdout| {
+                let progress_regex = progress_regex.clone();
+                let inner_arc = inner_arc.clone();
+                let app = app.clone();
+                let job_id = job.id.clone();
+                std::thread::spawn(move || {
+                    read_engine_output(stdout, progress_regex, inner_arc, app, job_id)
+                })
+            });
+            let mut diagnostics = Vec::new();
             if let Some(stderr) = child.stderr.take() {
-                let reader = BufReader::new(stderr);
-                for line in reader.lines().map_while(Result::ok) {
-                    if let Some(caps) = progress_regex.captures(&line) {
-                        if let Ok(percent) = caps[1].parse::<u8>() {
-                            update_job(
-                                &inner_arc,
-                                &app,
-                                &job.id,
-                                "running",
-                                Some(percent.min(100)),
-                                "Muxing tracks",
-                                None,
-                                None,
-                            );
-                        }
-                    }
+                diagnostics = read_engine_output(
+                    stderr,
+                    progress_regex.clone(),
+                    inner_arc.clone(),
+                    app.clone(),
+                    job.id.clone(),
+                );
+            }
+            if let Some(reader) = stdout_reader {
+                if let Ok(lines) = reader.join() {
+                    diagnostics.extend(lines);
                 }
             }
             let status = child.wait();
@@ -576,7 +658,7 @@ fn start_merge(
                 continue;
             }
             match status {
-                Ok(exit) if exit.success() && temp_path.is_file() => {
+                Ok(exit) if matches!(exit.code(), Some(0 | 1)) && temp_path.is_file() => {
                     if verify_output(&engine_path, &temp_path) {
                         match fs::rename(&temp_path, &final_path) {
                             Ok(_) => update_job(
@@ -585,7 +667,11 @@ fn start_merge(
                                 &job.id,
                                 "completed",
                                 Some(100),
-                                "Verified and completed",
+                                if exit.code() == Some(1) {
+                                    "Completed with MKVToolNix warnings"
+                                } else {
+                                    "Verified and completed"
+                                },
                                 Some(final_path.to_string_lossy().to_string()),
                                 None,
                             ),
@@ -619,13 +705,18 @@ fn start_merge(
                 }
                 Ok(_) => {
                     let _ = fs::remove_file(&temp_path);
+                    let message = if diagnostics.is_empty() {
+                        "MKVToolNix returned an unsuccessful exit".to_string()
+                    } else {
+                        format!("MKVToolNix failed: {}", diagnostics.join(" | "))
+                    };
                     update_job(
                         &inner_arc,
                         &app,
                         &job.id,
                         "failed",
                         None,
-                        "MKVToolNix returned an unsuccessful exit",
+                        &message,
                         None,
                         Some("ENGINE_FAILED"),
                     );
@@ -668,7 +759,7 @@ fn verify_output(engine: &Path, output: &Path) -> bool {
     if metadata.len() == 0 {
         return false;
     }
-    let Ok(output_json) = Command::new(engine)
+    let Ok(output_json) = hidden_command(engine)
         .args(["-J", &output.to_string_lossy()])
         .output()
     else {
@@ -722,7 +813,7 @@ fn cancel_job(job_id: String, state: State<'_, AppState>) -> Result<(), String> 
         flag.store(true, std::sync::atomic::Ordering::SeqCst);
     }
     if let Some(pid) = inner.active_pid {
-        let _ = Command::new("taskkill")
+        let _ = hidden_command("taskkill")
             .args(["/PID", &pid.to_string(), "/T", "/F"])
             .output();
     }
@@ -840,7 +931,24 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::episode_parse;
+    use super::{auto_pair, episode_parse};
+    use crate::models::ImportedFile;
+
+    fn imported_file(id: &str, name: &str, kind: &str) -> ImportedFile {
+        let (season, episode, series_key) = episode_parse(name);
+        ImportedFile {
+            id: id.to_string(),
+            path: name.to_string(),
+            display_name: name.to_string(),
+            kind: kind.to_string(),
+            size_bytes: 0,
+            season,
+            episode,
+            series_key,
+            media_format: String::new(),
+            import_index: 0,
+        }
+    }
 
     #[test]
     fn parses_s01e09() {
@@ -857,9 +965,43 @@ mod tests {
     }
 
     #[test]
+    fn parses_season_and_episode_words() {
+        let (season, episode, _series) = episode_parse("Backstreet Rookie Season 1 Episode 11.srt");
+        assert_eq!(season, Some(1));
+        assert_eq!(episode, Some(11));
+    }
+
+    #[test]
     fn ignores_quality_numbers_as_episode() {
         let (_season, episode, _series) = episode_parse("Movie.2025.1080p.x265.mkv");
         assert_ne!(episode, Some(1080));
         assert_ne!(episode, Some(2025));
+    }
+
+    #[test]
+    fn auto_pairs_release_filename_with_seasonless_episode_subtitle() {
+        let video = imported_file(
+            "video-1",
+            "MFlix_The.Frog.S01E01.NF.x264.720p[MFlix.Org].mkv",
+            "video",
+        );
+        let subtitle = imported_file("subtitle-1", "THEFROG EP01.vtt", "subtitle");
+
+        let pairs = auto_pair(vec![video], vec![subtitle]);
+
+        assert_eq!(pairs.len(), 1);
+        assert_eq!(pairs[0].status, "matched");
+        assert_eq!(pairs[0].subtitle_ids, vec!["subtitle-1"]);
+    }
+
+    #[test]
+    fn does_not_reuse_seasonless_subtitle_across_multiple_seasons() {
+        let season_one = imported_file("video-1", "The.Frog.S01E01.mkv", "video");
+        let season_two = imported_file("video-2", "The.Frog.S02E01.mkv", "video");
+        let subtitle = imported_file("subtitle-1", "The.Frog.EP01.vtt", "subtitle");
+
+        let pairs = auto_pair(vec![season_one, season_two], vec![subtitle]);
+
+        assert!(pairs.iter().all(|pair| pair.status == "unmatched"));
     }
 }

@@ -4,9 +4,10 @@ MuxFlow bundles components from the following third-party software:
 
 ## MKVToolNix
 
-MKVToolNix includes `mkvmerge` and related MKVToolNix tools. Their licensing and redistribution terms apply to the bundled payload. Before public redistribution, verify the exact installed MKVToolNix build, preserve required license/source notices, and comply with the applicable GPL/LGPL obligations.
+The Windows installer bundles MKVToolNix 103.0, including `mkvmerge` and related tools. The applicable GPL/LGPL terms apply to this payload. The release package includes the upstream 103.0 source archive and the license notice copied from the bundled distribution.
 
 Project: https://mkvtoolnix.download/
+Corresponding source: https://mkvtoolnix.download/sources/mkvtoolnix-103.0.tar.xz
 
 ## Tauri
 
@@ -18,7 +19,7 @@ React is MIT licensed.
 
 ## Iconoir
 
-The README uses the Iconoir `media-video` SVG icon, licensed under the MIT License. The icon was sourced from the [Iconoir repository](https://github.com/iconoir-icons/iconoir/blob/39834e3f193bc0cca2c36bebb6a650471977433d/icons/regular/media-video.svg). See the [Iconoir MIT license](https://github.com/iconoir-icons/iconoir/blob/main/LICENSE).
+The MuxFlow logo is an original mark that incorporates the Iconoir `media-video` glyph, licensed under the MIT License. The glyph was sourced from the [Iconoir repository](https://github.com/iconoir-icons/iconoir/blob/39834e3f193bc0cca2c36bebb6a650471977433d/icons/regular/media-video.svg). See the [Iconoir MIT license](https://github.com/iconoir-icons/iconoir/blob/main/LICENSE).
 
 ## Rust and npm dependencies
 

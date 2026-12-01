@@ -4,7 +4,7 @@
 > Version: 1.0 (implementation blueprint)
 > Updated: 2026-12-02
 > Target: Windows 10/11, x64; release artifact: **MuxFlow_x.y.z_x64-setup.exe**
-> Delivery status: **Architecture document only — app source and compiled .exe are not yet created.**
+> Delivery status: **Initial Tauri/React/Rust implementation and Windows NSIS installer are present; clean-machine and end-to-end media validation remain pending.**
 
 ---
 
