@@ -2,6 +2,12 @@
 
 MuxFlow is an offline-first Windows desktop application for pairing video and subtitle files and remuxing one MKV output per video.
 
+## Download
+
+Download the latest Windows x64 installer from the [MuxFlow 1.0.0 GitHub Release](https://github.com/ChamathDilshanC/MuxFlow-Video-Subtitle-Merger/releases/download/v1.0.0/MuxFlow_1.0.0_x64-setup.exe). Verify it with the [SHA-256 checksum](https://github.com/ChamathDilshanC/MuxFlow-Video-Subtitle-Merger/releases/download/v1.0.0/MuxFlow_1.0.0_x64-setup.exe.sha256), or download the [complete Windows package](https://github.com/ChamathDilshanC/MuxFlow-Video-Subtitle-Merger/releases/download/v1.0.0/MuxFlow_1.0.0_windows_x64.zip).
+
+> The repository is private, so GitHub sign-in with repository access is required to download these files.
+
 ## Product Status
 
 - **Implemented:** Tauri v2 desktop shell, React/TypeScript UI, Rust import/pairing/queue services, NSIS installer, and bundled MKVToolNix runtime.
