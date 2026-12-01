@@ -27,7 +27,8 @@
 - [Implemented] Local video/subtitle import, episode pairing, merge queue, settings, and MKVToolNix integration are present.
 - [Implemented] The MuxFlow brand mark is shared by the README, favicon, app UI, Windows app icon, and NSIS installer artwork.
 - [Verified] Frontend build/tests, Rust tests, formatting, Clippy, and local Windows NSIS packaging have passed.
-- [Open Question] Public repository visibility remains pending review of commit author metadata and final redistribution compliance; the 1.0.1 package includes the upstream MKVToolNix 103.0 source archive and license notice.
+- [Verified] Repository visibility is public, as requested by the maintainer; historical authorship metadata has not been rewritten.
+- [Open Question] Final independent redistribution-compliance review remains pending; the 1.0.1 package includes the upstream MKVToolNix 103.0 source archive and license notice.
 - [Assumption] No CI workflow or clean-machine installer/media integration test has been established.
 
 ## Source of Truth Hierarchy

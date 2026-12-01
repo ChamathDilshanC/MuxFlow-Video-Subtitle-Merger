@@ -10,7 +10,7 @@ MuxFlow is an offline-first Windows desktop application for pairing video and su
 
 Download the latest Windows x64 installer from the [MuxFlow 1.0.1 GitHub Release](https://github.com/ChamathDilshanC/MuxFlow-Video-Subtitle-Merger/releases/download/v1.0.1/MuxFlow_1.0.1_x64-setup.exe). Verify it with the [SHA-256 checksum](https://github.com/ChamathDilshanC/MuxFlow-Video-Subtitle-Merger/releases/download/v1.0.1/MuxFlow_1.0.1_x64-setup.exe.sha256), or download the [complete Windows package](https://github.com/ChamathDilshanC/MuxFlow-Video-Subtitle-Merger/releases/download/v1.0.1/MuxFlow_1.0.1_windows_x64.zip), which includes the corresponding MKVToolNix 103.0 source archive.
 
-> The repository is private, so GitHub sign-in with repository access is required to download these files.
+> The repository is public, so these release downloads do not require GitHub sign-in.
 
 ## Product Status
 
