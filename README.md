@@ -1,4 +1,8 @@
-# MuxFlow - Video & Subtitle Merger
+<p align="center">
+  <img src="assets/iconoir/media-video.svg" width="48" height="48" alt="MuxFlow video icon">
+</p>
+
+<h1 align="center">MuxFlow — Video &amp; Subtitle Merger</h1>
 
 MuxFlow is an offline-first Windows desktop application for pairing video and subtitle files and remuxing one MKV output per video.
 

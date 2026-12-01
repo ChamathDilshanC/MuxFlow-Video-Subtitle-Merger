@@ -16,6 +16,10 @@ Tauri is dual licensed under MIT and Apache-2.0. Tauri dependencies are governed
 
 React is MIT licensed.
 
+## Iconoir
+
+The README uses the Iconoir `media-video` SVG icon, licensed under the MIT License. The icon was sourced from the [Iconoir repository](https://github.com/iconoir-icons/iconoir/blob/39834e3f193bc0cca2c36bebb6a650471977433d/icons/regular/media-video.svg). See the [Iconoir MIT license](https://github.com/iconoir-icons/iconoir/blob/main/LICENSE).
+
 ## Rust and npm dependencies
 
 Generated dependency lockfiles record package versions and transitive dependencies. Review each dependency's license before commercial or public redistribution.
