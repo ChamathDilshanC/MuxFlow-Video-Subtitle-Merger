@@ -25,10 +25,12 @@
 - [Implemented] Root architecture specification exists at `ARCHITECTURE.md` and `docs/ARCHITECTURE.md`.
 - [Implemented] Tauri v2, React/TypeScript, and Rust application source exists with Windows NSIS configuration.
 - [Implemented] Local video/subtitle import, episode pairing, merge queue, settings, and MKVToolNix integration are present.
+- [Implemented] Failed merge jobs can be retried while retaining completed jobs and showing the previous failure detail during the retry.
 - [Implemented] The MuxFlow brand mark is shared by the README, favicon, app UI, Windows app icon, and NSIS installer artwork.
 - [Verified] Frontend build/tests, Rust tests, formatting, Clippy, and local Windows NSIS packaging have passed.
+- [Verified] The v1.0.2 Windows x64 NSIS installer and complete package have been built and their checksums validated.
 - [Verified] Repository visibility is public, as requested by the maintainer; historical authorship metadata has not been rewritten.
-- [Open Question] Final independent redistribution-compliance review remains pending; the 1.0.1 package includes the upstream MKVToolNix 103.0 source archive and license notice.
+- [Open Question] Final independent redistribution-compliance review remains pending; the v1.0.2 package includes the upstream MKVToolNix 103.0 source archive and license notice.
 - [Assumption] No CI workflow or clean-machine installer/media integration test has been established.
 
 ## Source of Truth Hierarchy

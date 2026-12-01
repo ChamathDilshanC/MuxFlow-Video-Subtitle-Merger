@@ -48,7 +48,7 @@ The requirements below describe the V1 product target. The desktop shell, import
 | FR-009 | Queue processing | One merge job is active at a time. |
 | FR-010 | Progress reporting | Per-job and overall progress reflect the actual merge operation. |
 | FR-011 | Cancel control | The active job can be cancelled and remaining jobs can be stopped after the active job. |
-| FR-012 | Retry | Failed jobs can be retried without rerunning successful jobs. |
+| FR-012 | Retry | Failed jobs are actually reprocessed without rerunning successful jobs; the previous failure detail remains visible during the retry and clears after success. |
 | FR-013 | Safe output | Outputs are written to a user-selected folder and source files are never modified or deleted. |
 | FR-014 | Output verification | Completed output is finalized only after track verification succeeds. |
 | FR-015 | Subtitle defaults | A selected default subtitle language or track can be represented in the MKV. |
