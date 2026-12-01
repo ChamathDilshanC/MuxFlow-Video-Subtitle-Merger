@@ -47,6 +47,7 @@ pub struct MergeJob {
     pub message: Option<String>,
     pub output_path: Option<String>,
     pub error_code: Option<String>,
+    pub last_error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

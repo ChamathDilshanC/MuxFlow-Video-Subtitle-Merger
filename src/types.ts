@@ -43,6 +43,7 @@ export interface MergeJob {
   message?: string;
   outputPath?: string;
   errorCode?: string;
+  lastError?: string;
 }
 
 export interface QueueSnapshot {

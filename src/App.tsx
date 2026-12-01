@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import type { EngineStatus, ImportedFile, MergeOptions, Pair, QueueSnapshot, Settings as SettingsModel } from "./types";
+import { getRetryablePairs } from "./queue";
 
 const defaultSettings: SettingsModel = {
   outputDirectory: "",
@@ -139,7 +140,11 @@ export default function App() {
     }
     const options: MergeOptions = settings;
     try {
-      const snapshot = await invoke<QueueSnapshot>("start_merge", { pairs: readyPairs, options });
+      const snapshot = await invoke<QueueSnapshot>("start_merge", {
+        pairs: readyPairs,
+        options,
+        preserveCompleted: false,
+      });
       setQueue(snapshot);
       setMergeView(true);
       await invoke("save_settings", { settings });
@@ -157,8 +162,22 @@ export default function App() {
   }
 
   async function retryFailed() {
-    const snapshot = await invoke<QueueSnapshot>("retry_failed_jobs");
-    setQueue(snapshot);
+    const retryPairs = getRetryablePairs(queue?.jobs ?? [], pairs);
+    if (!retryPairs.length) {
+      setNotice("No failed pairs are available to retry.");
+      return;
+    }
+    try {
+      const snapshot = await invoke<QueueSnapshot>("start_merge", {
+        pairs: retryPairs,
+        options: settings,
+        preserveCompleted: true,
+      });
+      setQueue(snapshot);
+      setMergeView(true);
+    } catch (error) {
+      setNotice(String(error));
+    }
   }
 
   function pairManually(videoId: string, subtitleId: string) {
@@ -394,7 +413,13 @@ function QueueView({ queue, onCancel, onStop, onRetry, onBack }: {
         {jobs.map((job) => (
           <div className="queue-row" key={job.id}>
             <StatusIcon status={job.status === "completed" ? "matched" : job.status === "failed" ? "conflict" : "needs_review"} />
-            <div className="queue-name"><strong>{job.videoId}</strong><span>{job.message ?? job.status}</span></div>
+            <div className="queue-name">
+              <strong>{job.videoId}</strong>
+              <span>{job.message ?? job.status}</span>
+              {job.lastError && ["queued", "running"].includes(job.status) && (
+                <span title={job.lastError}>Previous failure: {job.lastError}</span>
+              )}
+            </div>
             <div className="progress-track"><div style={{ width: `${job.percent ?? (job.status === "completed" ? 100 : 0)}%` }} /></div>
             <strong className="progress-value">{job.status === "running" && job.percent !== undefined ? `${job.percent}%` : job.status}</strong>
             {job.status === "running" && <button className="icon-button" onClick={() => onCancel(job.id)} aria-label="Cancel current job"><Square size={14} /></button>}

@@ -74,6 +74,7 @@ The MuxFlow mark combines a video/play glyph with subtitle-track lines in the da
 - Natural-sort episode lists
 - Pair review list
 - Queue progress rows
+- Retry rows that retain the previous failure detail until a successful retry
 - Output folder picker
 - Settings controls
 - Accessible modal dialogs
@@ -93,6 +94,8 @@ Each interactive component should support:
 - Warning
 - Error
 - Empty
+
+Queue rows retain completed jobs when failures are retried. A retry displays the previous failure message until the job succeeds or fails again.
 
 ## Accessibility
 

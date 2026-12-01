@@ -450,6 +450,7 @@ fn start_merge(
     app: AppHandle,
     pairs: Vec<Pair>,
     options: MergeOptions,
+    preserve_completed: bool,
     state: State<'_, AppState>,
 ) -> Result<QueueSnapshot, String> {
     if options.output_directory.is_empty() {
@@ -464,6 +465,8 @@ fn start_merge(
     let engine_path = PathBuf::from(engine.path.ok_or("Engine path unavailable")?);
 
     let mut inner = state.inner.lock().map_err(|_| "State lock failed")?;
+    let (completed_jobs, previous_errors) =
+        merge_retry_context(&inner.queue.jobs, preserve_completed);
     let files: HashMap<String, ImportedFile> = inner
         .videos
         .iter()
@@ -475,7 +478,7 @@ fn start_merge(
         .map(|file| (file.id.clone(), file.clone()))
         .collect();
     let mut jobs = Vec::new();
-    inner.queue.jobs.clear();
+    inner.queue.jobs = completed_jobs;
     inner.queue.stop_after_current = false;
     inner.queue.canceled = false;
     inner.active_pid = None;
@@ -495,9 +498,10 @@ fn start_merge(
             message: Some("Waiting".to_string()),
             output_path: None,
             error_code: None,
+            last_error: previous_errors.get(&pair.video_id).cloned(),
         });
     }
-    inner.queue.jobs = jobs.clone();
+    inner.queue.jobs.extend(jobs.clone());
     let snapshot = inner.queue.clone();
     emit_queue(&app, &snapshot);
 
@@ -800,6 +804,11 @@ fn update_job(
             job.message = Some(message.to_string());
             job.output_path = output;
             job.error_code = error.map(str::to_string);
+            if status == "failed" {
+                job.last_error = Some(message.to_string());
+            } else if status == "completed" {
+                job.last_error = None;
+            }
         }
         inner.queue.clone()
     };
@@ -829,21 +838,30 @@ fn stop_after_current(state: State<'_, AppState>) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn retry_failed_jobs(app: AppHandle, state: State<'_, AppState>) -> Result<QueueSnapshot, String> {
-    let mut inner = state.inner.lock().map_err(|_| "State lock failed")?;
-    for job in &mut inner.queue.jobs {
-        if matches!(job.status.as_str(), "failed" | "canceled") {
-            job.status = "queued".to_string();
-            job.percent = None;
-            job.message = Some("Waiting for retry".to_string());
-            job.output_path = None;
-            job.error_code = None;
-        }
+fn merge_retry_context(
+    existing_jobs: &[MergeJob],
+    preserve_completed: bool,
+) -> (Vec<MergeJob>, HashMap<String, String>) {
+    if !preserve_completed {
+        return (Vec::new(), HashMap::new());
     }
-    inner.queue.canceled = false;
-    let snapshot = inner.queue.clone();
-    emit_queue(&app, &snapshot);
-    Ok(snapshot)
+
+    let completed_jobs = existing_jobs
+        .iter()
+        .filter(|job| job.status == "completed")
+        .cloned()
+        .collect();
+    let previous_errors = existing_jobs
+        .iter()
+        .filter(|job| job.status == "failed")
+        .filter_map(|job| {
+            job.last_error
+                .clone()
+                .or_else(|| job.message.clone())
+                .map(|message| (job.video_id.clone(), message))
+        })
+        .collect();
+    (completed_jobs, previous_errors)
 }
 
 #[tauri::command]
@@ -919,7 +937,6 @@ pub fn run() {
             start_merge,
             cancel_job,
             stop_after_current,
-            retry_failed_jobs,
             get_queue_snapshot,
             get_settings,
             save_settings,
@@ -931,8 +948,21 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{auto_pair, episode_parse};
-    use crate::models::ImportedFile;
+    use super::{auto_pair, episode_parse, merge_retry_context};
+    use crate::models::{ImportedFile, MergeJob};
+
+    fn merge_job(video_id: &str, status: &str, message: &str) -> MergeJob {
+        MergeJob {
+            id: format!("job-{video_id}"),
+            video_id: video_id.to_string(),
+            status: status.to_string(),
+            percent: None,
+            message: Some(message.to_string()),
+            output_path: None,
+            error_code: None,
+            last_error: (status == "failed").then(|| message.to_string()),
+        }
+    }
 
     fn imported_file(id: &str, name: &str, kind: &str) -> ImportedFile {
         let (season, episode, series_key) = episode_parse(name);
@@ -1003,5 +1033,32 @@ mod tests {
         let pairs = auto_pair(vec![season_one, season_two], vec![subtitle]);
 
         assert!(pairs.iter().all(|pair| pair.status == "unmatched"));
+    }
+
+    #[test]
+    fn retry_context_keeps_completed_jobs_and_previous_failure_details() {
+        let jobs = vec![
+            merge_job("video-completed", "completed", "Done"),
+            merge_job("video-failed", "failed", "mkvmerge rejected the input"),
+        ];
+
+        let (completed, previous_errors) = merge_retry_context(&jobs, true);
+
+        assert_eq!(completed.len(), 1);
+        assert_eq!(completed[0].video_id, "video-completed");
+        assert_eq!(
+            previous_errors.get("video-failed").map(String::as_str),
+            Some("mkvmerge rejected the input")
+        );
+    }
+
+    #[test]
+    fn fresh_merge_does_not_preserve_old_jobs_or_errors() {
+        let jobs = vec![merge_job("video-failed", "failed", "Previous failure")];
+
+        let (completed, previous_errors) = merge_retry_context(&jobs, false);
+
+        assert!(completed.is_empty());
+        assert!(previous_errors.is_empty());
     }
 }

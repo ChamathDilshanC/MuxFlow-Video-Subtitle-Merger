@@ -8,14 +8,14 @@ MuxFlow is an offline-first Windows desktop application for pairing video and su
 
 ## Download
 
-Download the latest Windows x64 installer from the [MuxFlow 1.0.1 GitHub Release](https://github.com/ChamathDilshanC/MuxFlow-Video-Subtitle-Merger/releases/download/v1.0.1/MuxFlow_1.0.1_x64-setup.exe). Verify it with the [SHA-256 checksum](https://github.com/ChamathDilshanC/MuxFlow-Video-Subtitle-Merger/releases/download/v1.0.1/MuxFlow_1.0.1_x64-setup.exe.sha256), or download the [complete Windows package](https://github.com/ChamathDilshanC/MuxFlow-Video-Subtitle-Merger/releases/download/v1.0.1/MuxFlow_1.0.1_windows_x64.zip), which includes the corresponding MKVToolNix 103.0 source archive.
+Download the latest Windows x64 installer from the [MuxFlow 1.0.2 GitHub Release](https://github.com/ChamathDilshanC/MuxFlow-Video-Subtitle-Merger/releases/download/v1.0.2/MuxFlow_1.0.2_x64-setup.exe). Verify it with the [SHA-256 checksum](https://github.com/ChamathDilshanC/MuxFlow-Video-Subtitle-Merger/releases/download/v1.0.2/MuxFlow_1.0.2_x64-setup.exe.sha256), or download the [complete Windows package](https://github.com/ChamathDilshanC/MuxFlow-Video-Subtitle-Merger/releases/download/v1.0.2/MuxFlow_1.0.2_windows_x64.zip), which includes the corresponding MKVToolNix 103.0 source archive.
 
 > The repository is public, so these release downloads do not require GitHub sign-in.
 
 ## Product Status
 
-- **Implemented:** Tauri v2 desktop shell, React/TypeScript UI, Rust import/pairing/queue services, automatic episode matching for normalized release names, NSIS installer, and bundled MKVToolNix runtime.
-- **Verified:** Frontend build, frontend tests, Rust formatting, Rust Clippy, release build, executable launch, and NSIS installer generation.
+- **Implemented:** Tauri v2 desktop shell, React/TypeScript UI, Rust import/pairing/queue services, automatic episode matching for normalized release names, retry processing that preserves completed jobs and previous failure details, NSIS installer, and bundled MKVToolNix runtime.
+- **Verified:** v1.0.2 frontend build/tests, Rust formatting/tests/Clippy, Windows release build, NSIS installer generation, and installer/package checksum validation.
 - **Clean VM check:** Pending; installer and engine should be smoke-tested on a Windows machine without MKVToolNix installed.
 
 ## Target Platform
@@ -68,7 +68,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 npm run tauri:build -- --bundles nsis
 ```
 
-The Windows NSIS artifact is generated at `src-tauri/target/release/bundle/nsis/MuxFlow_1.0.1_x64-setup.exe`.
+The Windows NSIS artifact is generated at `src-tauri/target/release/bundle/nsis/MuxFlow_1.0.2_x64-setup.exe`.
 
 ## Documentation
 

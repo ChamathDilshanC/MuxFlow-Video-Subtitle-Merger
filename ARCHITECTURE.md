@@ -281,14 +281,15 @@ import_files(paths, kind)           -> ImportedFile[]
 import_folder(path, kind, recursive) -> ImportedFile[]
 auto_pair(files, existing_pairs)     -> Pair[]
 validate_plan(pairs, options)        -> ValidationResult
-start_merge(pairs, options)          -> QueueSnapshot
+start_merge(pairs, options, preserve_completed) -> QueueSnapshot
 cancel_job(job_id)                  -> void
 stop_after_current()                -> void
-retry_failed_jobs()                 -> QueueSnapshot
 get_queue_snapshot()                -> QueueSnapshot
 get_engine_status()                 -> EngineStatus
 get_settings() / save_settings()    -> Settings
 open_output_folder()                -> void
+
+Retry Failed calls `start_merge` with only failed pairs and preserves completed queue entries. Each retry job retains the previous failure message until the retry succeeds or fails again.
 
 Event: muxflow://job-progress  -> MergeProgressEvent
 Event: muxflow://queue-state   -> QueueSnapshot
@@ -308,7 +309,6 @@ stateDiagram-v2
   Running --> Failed
   Running --> Canceled
   Failed --> Queued: Retry
-  Canceled --> Queued: Retry
   Completed --> [*]
   Skipped --> [*]
 ```
