@@ -1,12 +1,12 @@
 # MuxFlow - Video & Subtitle Merger
 
-MuxFlow is a proposed offline-first Windows desktop application for pairing video and subtitle files and remuxing one MKV output per video. The initial implementation is not yet present in this workspace.
+MuxFlow is an offline-first Windows desktop application for pairing video and subtitle files and remuxing one MKV output per video.
 
 ## Product Status
 
-- **Implemented:** Product architecture documentation only.
-- **Proposed:** Tauri v2 desktop shell, React/TypeScript UI, Rust backend, and MKVToolNix `mkvmerge`.
-- **Not yet present:** Application source, package manifest, tests, installer configuration, and CI workflows.
+- **Implemented:** Tauri v2 desktop shell, React/TypeScript UI, Rust import/pairing/queue services, NSIS installer, and bundled MKVToolNix runtime.
+- **Verified:** Frontend build, frontend tests, Rust formatting, Rust Clippy, release build, executable launch, and NSIS installer generation.
+- **Clean VM check:** Pending; installer and engine should be smoke-tested on a Windows machine without MKVToolNix installed.
 
 ## Target Platform
 
@@ -42,7 +42,16 @@ docs/
 
 ## Development Status
 
-No build, development, test, or packaging commands are available until the application source and package manifests are created. Commands must be documented only after verification against those manifests.
+```powershell
+npm install
+npm run tauri:dev
+npm run build
+npm test
+cargo test --manifest-path src-tauri/Cargo.toml
+npm run tauri:build -- --bundles nsis
+```
+
+The Windows NSIS artifact is generated at `src-tauri/target/release/bundle/nsis/MuxFlow_1.0.0_x64-setup.exe`.
 
 ## Documentation
 
