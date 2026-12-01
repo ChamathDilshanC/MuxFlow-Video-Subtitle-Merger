@@ -6,7 +6,7 @@ MuxFlow is an offline Windows desktop application that matches multiple video fi
 
 ## Evidence Status
 
-The requirements below are **Proposed** product targets. The application source has not been implemented or verified.
+The requirements below describe the V1 product target. The desktop shell, import UI, pairing engine, queue services, and NSIS build exist in this repository. Real clean-machine media smoke testing remains open.
 
 ## Target Users
 
