@@ -1,9 +1,9 @@
 # MuxFlow — Video & Subtitle Merger
 
-> **Product architecture and implementation specification**  
-> Version: 1.0 (implementation blueprint)  
-> Updated: 2026-12-02  
-> Target: Windows 10/11, x64; release artifact: **MuxFlow_x.y.z_x64-setup.exe**  
+> **Product architecture and implementation specification**
+> Version: 1.0 (implementation blueprint)
+> Updated: 2026-12-02
+> Target: Windows 10/11, x64; release artifact: **MuxFlow_x.y.z_x64-setup.exe**
 > Delivery status: **Architecture document only — app source and compiled .exe are not yet created.**
 
 ---
@@ -505,8 +505,8 @@ muxflow/
 
 ### Acceptance scenario: Backstreet Rookie S01
 
-**Given:** 16 MKVs (`S01E01`–`S01E16`) plus 16 VTTs in an arbitrary import order and with differing quality/release tags.  
-**When:** user bulk adds both sets, approves the auto pairing, chooses a new `Merged` directory, and presses `Merge All`.  
+**Given:** 16 MKVs (`S01E01`–`S01E16`) plus 16 VTTs in an arbitrary import order and with differing quality/release tags.
+**When:** user bulk adds both sets, approves the auto pairing, chooses a new `Merged` directory, and presses `Merge All`.
 **Then:** exactly 16 distinct, ordered `*.mkv` outputs appear. Each contains the original video/audio tracks and the matching VTT subtitle track; originals remain untouched; individual success/failure logs are available. The app warns on any unmapped/duplicate episode before processing.
 
 ---
