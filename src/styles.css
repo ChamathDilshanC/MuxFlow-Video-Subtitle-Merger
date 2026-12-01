@@ -14,7 +14,7 @@ button { cursor: pointer; }
 .app-shell { height: 100vh; display: grid; grid-template-rows: 56px 58px minmax(180px, 1fr) minmax(220px, 1.2fr) 82px; background: radial-gradient(circle at 75% 0%, rgba(78, 225, 176, 0.05), transparent 25%), #0d1016; }
 .titlebar { display:flex; align-items:center; justify-content:space-between; padding:0 18px; border-bottom:1px solid #252c38; background:#10141b; }
 .brand { display:flex; align-items:center; gap:10px; font-size:15px; }
-.brand-mark { width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(145deg,#58e4b7,#35a78a);color:#09130f;font-weight:900;box-shadow:0 8px 24px rgba(77,225,176,.14); }
+.brand-mark { width:30px;height:30px;border-radius:9px;display:block;box-shadow:0 8px 24px rgba(77,225,176,.14); }
 .header-actions,.toolbar { display:flex; align-items:center; gap:8px; }
 .workspace-summary { display:flex; align-items:center; justify-content:space-between; padding:12px 20px; border-bottom:1px solid #202632; }
 .workspace-summary>div:first-child { display:flex; align-items:center; gap:12px; }

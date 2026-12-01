@@ -2,7 +2,11 @@
 
 ## Status
 
-This document captures the proposed UI direction for MuxFlow. No UI implementation is present yet.
+This document records the implemented initial UI direction and the still-proposed interaction details for MuxFlow.
+
+## Brand Mark
+
+The MuxFlow mark combines a video/play glyph with subtitle-track lines in the dark navy and mint palette. The canonical SVG is `../public/muxflow-logo.svg`; it is used in the README, browser favicon, desktop title bar, Windows executable icon, and NSIS installer artwork. Generated Windows icon and installer images live in `../src-tauri/icons/`. The mark incorporates Iconoir's MIT-licensed `media-video` glyph; attribution is in `../THIRD_PARTY_NOTICES.md`.
 
 ## Product Principles
 

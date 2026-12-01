@@ -1,12 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#60E6BC"/>
-      <stop offset="1" stop-color="#2FA97F"/>
+    <linearGradient id="brand" x1="30" y1="28" x2="224" y2="234" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#69EBC1"/>
+      <stop offset="1" stop-color="#3AB990"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="28" y1="20" x2="228" y2="238" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1D2935"/>
+      <stop offset="1" stop-color="#10151D"/>
     </linearGradient>
   </defs>
-  <rect width="256" height="256" rx="54" fill="#10151D"/>
-  <rect x="38" y="38" width="180" height="180" rx="42" fill="url(#g)" opacity=".16"/>
-  <path d="M68 78h120v34H102v32h86v34H68z" fill="url(#g)"/>
-  <circle cx="188" cx="188" cy="178" r="18" fill="#4DE1B0"/>
+  <rect x="4" y="4" width="248" height="248" rx="62" fill="url(#tile)"/>
+  <rect x="4.75" y="4.75" width="246.5" height="246.5" rx="61.25" stroke="#FFFFFF" stroke-opacity=".08" stroke-width="1.5"/>
+  <g transform="translate(24 12) scale(8.5)" stroke="url(#brand)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 3.6V20.4C21 20.7314 20.7314 21 20.4 21H3.6C3.26863 21 3 20.7314 3 20.4V3.6C3 3.26863 3.26863 3 3.6 3H20.4C20.7314 3 21 3.26863 21 3.6Z"/>
+    <path d="M9.89768 8.51296C9.49769 8.28439 9 8.57321 9 9.03391V14.9661C9 15.4268 9.49769 15.7156 9.89768 15.487L15.0883 12.5209C15.4914 12.2906 15.4914 11.7094 15.0883 11.4791L9.89768 8.51296Z"/>
+  </g>
+  <path d="M65 211H191" stroke="url(#brand)" stroke-width="9" stroke-linecap="round"/>
+  <path d="M87 231H169" stroke="#F3F5F9" stroke-opacity=".72" stroke-width="7" stroke-linecap="round"/>
 </svg>
