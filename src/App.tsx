@@ -5,19 +5,37 @@ import { open } from "@tauri-apps/plugin-dialog";
 import {
   CheckCircle2,
   ChevronDown,
+  BrainCircuit,
+  Check,
+  Cpu,
   FolderOpen,
+  HardDrive,
+  Languages,
+  LoaderCircle,
   Merge,
   Minus,
   Plus,
   RefreshCw,
   Search,
+  Save,
   Settings as SettingsIcon,
   Square,
   Subtitles,
   Video,
   X,
 } from "lucide-react";
-import type { EngineStatus, ImportedFile, MergeOptions, Pair, QueueSnapshot, Settings as SettingsModel } from "./types";
+import type {
+  AiCapabilities,
+  AiJobSnapshot,
+  AiSubtitleOptions,
+  EngineStatus,
+  ImportedFile,
+  MergeOptions,
+  Pair,
+  QueueSnapshot,
+  Settings as SettingsModel,
+  SubtitleSegment,
+} from "./types";
 import { getRetryablePairs } from "./queue";
 
 const defaultSettings: SettingsModel = {
@@ -48,6 +66,7 @@ export default function App() {
   const [settings, setSettings] = useState<SettingsModel>(defaultSettings);
   const [search, setSearch] = useState("");
   const [mergeView, setMergeView] = useState(false);
+  const [studioView, setStudioView] = useState(false);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -220,13 +239,24 @@ export default function App() {
     <main className="app-shell">
       <header className="titlebar">
         <div className="brand"><img className="brand-mark" src="/muxflow-logo.svg" alt="" /><strong>MuxFlow</strong></div>
+        <nav className="section-nav" aria-label="Workspace sections">
+          <button className={!studioView ? "section-tab active" : "section-tab"} onClick={() => { setStudioView(false); setMergeView(false); }}>Merger</button>
+          <button className={studioView ? "section-tab active" : "section-tab"} onClick={() => { setStudioView(true); setMergeView(false); }}>AI Subtitle Studio</button>
+        </nav>
         <div className="header-actions">
           <button className="button ghost" onClick={importFolder}><FolderOpen size={16} /> Import Folder</button>
           <button className="icon-button" aria-label="Settings"><SettingsIcon size={17} /></button>
         </div>
       </header>
 
-      {!mergeView ? (
+      {studioView ? (
+        <AiSubtitleStudio
+          videos={videos}
+          outputDirectory={settings.outputDirectory}
+          onAddVideos={() => void importFiles("video")}
+          onChooseOutput={chooseOutput}
+        />
+      ) : !mergeView ? (
         <>
           <section className="workspace-summary">
             <div>
@@ -348,6 +378,171 @@ export default function App() {
     </main>
   );
 }
+
+function AiSubtitleStudio({ videos, outputDirectory: initialOutputDirectory, onAddVideos, onChooseOutput }: {
+  videos: ImportedFile[];
+  outputDirectory: string;
+  onAddVideos: () => void;
+  onChooseOutput: () => Promise<void>;
+}) {
+  const [capabilities, setCapabilities] = useState<AiCapabilities | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [sourceLanguage, setSourceLanguage] = useState("auto");
+  const [targetLanguages, setTargetLanguages] = useState(["sin"]);
+  const [modelId, setModelId] = useState("whisper-small");
+  const [audioTrackIndex, setAudioTrackIndex] = useState(0);
+  const [outputDirectory, setOutputDirectory] = useState(initialOutputDirectory);
+  const [outputFormat, setOutputFormat] = useState<"srt" | "vtt">("srt");
+  const [includeOriginal, setIncludeOriginal] = useState(true);
+  const [muxOutput, setMuxOutput] = useState(false);
+  const [threads, setThreads] = useState(4);
+  const [probe, setProbe] = useState<{ audioTracks: { index: number; codec: string; language?: string; channels?: number }[] } | null>(null);
+  const [jobs, setJobs] = useState<AiJobSnapshot[]>([]);
+  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+
+  const selectedVideos = videos.filter((video) => selectedIds.includes(video.id));
+  const selectedVideo = selectedVideos[0];
+  const asrModels = capabilities?.models.filter((model) => model.kind === "asr") ?? [];
+  const selectedModel = asrModels.find((model) => model.id === modelId) ?? asrModels[0];
+  const translationNeeded = sourceLanguage === "auto" || targetLanguages.some((target) => target !== sourceLanguage);
+  const canGenerate = Boolean(
+    selectedVideos.length && outputDirectory && capabilities?.ffmpeg.available && capabilities.ffprobe.available &&
+    capabilities.whisper.available && selectedModel?.ready && (!translationNeeded || capabilities.translator.available),
+  );
+  const selectedJob = jobs.find((job) => job.id === selectedJobId) ?? jobs.find((job) => job.status === "completed");
+
+  useEffect(() => {
+    void invoke<AiCapabilities>("get_ai_capabilities_command").then((value) => {
+      setCapabilities(value);
+      setThreads(value.recommendedThreads);
+      const ready = value.models.find((model) => model.kind === "asr" && model.ready);
+      if (ready) setModelId(ready.id);
+    }).catch((error) => setNotice(String(error)));
+  }, []);
+
+  useEffect(() => {
+    setOutputDirectory(initialOutputDirectory);
+  }, [initialOutputDirectory]);
+
+  useEffect(() => {
+    if (!videos.length) {
+      setSelectedIds([]);
+      return;
+    }
+    setSelectedIds((current) => current.length ? current.filter((id) => videos.some((video) => video.id === id)) : videos.map((video) => video.id));
+  }, [videos]);
+
+  useEffect(() => {
+    if (!selectedVideo) {
+      setProbe(null);
+      return;
+    }
+    void invoke<{ audioTracks: { index: number; codec: string; language?: string; channels?: number }[] }>("probe_media", { path: selectedVideo.path })
+      .then((value) => { setProbe(value); setAudioTrackIndex(value.audioTracks[0]?.index ?? 0); })
+      .catch((error) => setNotice(String(error)));
+  }, [selectedVideo?.path]);
+
+  useEffect(() => {
+    const unlisten = listen<AiJobSnapshot>("muxflow://ai-job", (event) => {
+      setJobs((current) => {
+        const existing = current.findIndex((job) => job.id === event.payload.id);
+        if (existing < 0) return [...current, event.payload];
+        return current.map((job) => job.id === event.payload.id ? event.payload : job);
+      });
+      setSelectedJobId(event.payload.id);
+    });
+    return () => { void unlisten.then((fn) => fn()); };
+  }, []);
+
+  async function generate() {
+    if (!canGenerate || !capabilities || !selectedModel) return;
+    const options: AiSubtitleOptions = {
+      audioTrackIndex,
+      sourceLanguage,
+      targetLanguages,
+      modelId: selectedModel.id,
+      outputDirectory,
+      outputFormat,
+      includeOriginal,
+      muxOutput,
+      preserveOriginalSubtitleTracks: true,
+      defaultLanguage: targetLanguages[0],
+      cpuThreads: threads,
+    };
+    try {
+      const created = await invoke<AiJobSnapshot[]>("start_ai_batch", { videoPaths: selectedVideos.map((video) => video.path), options });
+      setJobs((current) => [...current.filter((job) => !created.some((item) => item.id === job.id)), ...created]);
+    } catch (error) {
+      setNotice(String(error));
+    }
+  }
+
+  async function importModel(kind: "asr" | "translation") {
+    try {
+      const path = await open({ directory: kind === "translation", multiple: false, filters: kind === "asr" ? [{ name: "Whisper model", extensions: ["bin"] }] : undefined });
+      if (!path || Array.isArray(path)) return;
+      await invoke("import_ai_model", { sourcePath: path, kind });
+      setCapabilities(await invoke<AiCapabilities>("get_ai_capabilities_command"));
+    } catch (error) {
+      setNotice(String(error));
+    }
+  }
+
+  async function exportEdited(job: AiJobSnapshot, segments: SubtitleSegment[]) {
+    if (!outputDirectory) return;
+    const base = job.videoPath.split(/[\\/]/).pop()?.replace(/\.[^.]+$/, "") ?? "subtitle";
+    const path = `${outputDirectory}\\${base}.${job.sourceLanguage ?? "und"}.${outputFormat}`;
+    try {
+      await invoke("export_subtitle", { format: outputFormat, path, segments });
+      setNotice(`Saved ${path}`);
+    } catch (error) {
+      setNotice(String(error));
+    }
+  }
+
+  return (
+    <section className="studio-page">
+      {notice && <div className="notice studio-notice"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15} /></button></div>}
+      <div className="studio-header">
+        <div><span className="eyebrow">Offline workspace</span><h1>AI Subtitle Studio</h1><p>Local transcription, optional local translation, and soft-track muxing. No cloud API is used.</p></div>
+        <div className="studio-actions"><button className="button ghost" onClick={onAddVideos}><Plus size={15} /> Add videos</button><button className="button primary" disabled={!canGenerate} onClick={() => void generate()}><BrainCircuit size={16} /> Generate &amp; Merge All</button></div>
+      </div>
+      <div className="studio-grid">
+        <section className="studio-panel queue-panel">
+          <div className="panel-heading"><div><Video size={17} /><strong>Video queue</strong><span>{videos.length}</span></div><button className="button small" onClick={onAddVideos}><Plus size={14} /> Add</button></div>
+          <div className="studio-video-list">{videos.length ? videos.map((video) => <label className="studio-video-row" key={video.id}><input type="checkbox" checked={selectedIds.includes(video.id)} onChange={(event) => setSelectedIds((current) => event.target.checked ? [...current, video.id] : current.filter((id) => id !== video.id))} /><span className="file-name"><strong>{video.displayName}</strong><span>{video.season ? `S${String(video.season).padStart(2, "0")}E${String(video.episode).padStart(2, "0")}` : video.mediaFormat}</span></span><span className="file-size">{formatBytes(video.sizeBytes)}</span></label>) : <div className="studio-empty"><Video size={22} /><span>Add a video to begin</span></div>}</div>
+          <div className="studio-queue-footer"><span>{selectedVideos.length} selected</span><button className="button ghost small" onClick={() => setSelectedIds(videos.map((video) => video.id))}>Select all</button></div>
+        </section>
+        <section className="studio-panel settings-panel">
+          <div className="studio-panel-title"><div><Languages size={17} /><strong>Generation settings</strong></div><span className={translationNeeded && !capabilities?.translator.available ? "availability blocked" : "availability ready"}>{translationNeeded && !capabilities?.translator.available ? "Translation unavailable" : "Local pipeline"}</span></div>
+          <div className="form-grid">
+            <label><span>Audio track</span><select value={audioTrackIndex} onChange={(event) => setAudioTrackIndex(Number(event.target.value))} disabled={!probe?.audioTracks.length}>{probe?.audioTracks.length ? probe.audioTracks.map((track) => <option value={track.index} key={track.index}>Track {track.index + 1} · {track.codec}{track.language ? ` · ${track.language}` : ""}</option>) : <option>No audio detected</option>}</select></label>
+            <label><span>Source language</span><select value={sourceLanguage} onChange={(event) => setSourceLanguage(event.target.value)}><option value="auto">Auto detect</option>{capabilities?.languages.map((language) => <option value={language.code} key={language.code}>{language.label}</option>)}</select></label>
+            <label><span>Whisper model</span><select value={selectedModel?.id ?? modelId} onChange={(event) => setModelId(event.target.value)}>{asrModels.map((model) => <option value={model.id} key={model.id}>{model.name}{model.ready ? " · ready" : " · import required"}</option>)}</select></label>
+            <label><span>Subtitle format</span><select value={outputFormat} onChange={(event) => setOutputFormat(event.target.value as "srt" | "vtt")}><option value="srt">SRT</option><option value="vtt">WebVTT</option></select></label>
+          </div>
+          <div className="language-picker"><span>Target languages</span><div>{capabilities?.languages.map((language) => <label className={targetLanguages.includes(language.code) ? "language-pill selected" : "language-pill"} key={language.code}><input type="checkbox" checked={targetLanguages.includes(language.code)} onChange={() => setTargetLanguages((current) => current.includes(language.code) ? current.filter((code) => code !== language.code) : [...current, language.code])} />{language.label}</label>)}</div></div>
+          <div className="studio-options"><label className="check-option"><input type="checkbox" checked={includeOriginal} onChange={(event) => setIncludeOriginal(event.target.checked)} /><span>Keep original-language subtitles</span></label><label className="check-option"><input type="checkbox" checked={muxOutput} onChange={(event) => setMuxOutput(event.target.checked)} /><span>Embed soft tracks into MKV</span></label></div>
+          <div className="resource-control"><Cpu size={15} /><label><span>CPU threads: {threads}</span><input type="range" min="1" max={Math.max(1, capabilities?.recommendedThreads ?? 6)} value={threads} onChange={(event) => setThreads(Number(event.target.value))} /></label><small>One heavy job at a time on the CPU baseline.</small></div>
+          <button className="output-button studio-output" onClick={() => void onChooseOutput()}><FolderOpen size={17} /><span><small>Output folder</small>{outputDirectory || "Choose output folder"}</span><ChevronDown size={15} /></button>
+          <div className="model-actions"><button className="button ghost small" onClick={() => void importModel("asr")}><HardDrive size={14} /> Import Whisper model</button><button className="button ghost small" onClick={() => void importModel("translation")}><HardDrive size={14} /> Import translator</button></div>
+        </section>
+      </div>
+      <section className="studio-panel job-panel"><div className="studio-panel-title"><div><LoaderCircle size={17} /><strong>Generation jobs</strong></div><span>{jobs.filter((job) => job.status === "completed").length} completed · {jobs.filter((job) => job.status === "failed").length} failed</span></div><div className="ai-job-list">{jobs.length ? jobs.map((job) => <div className="ai-job-row" key={job.id}><StatusIcon status={job.status === "completed" ? "matched" : job.status === "failed" ? "conflict" : "needs_review"} /><div className="queue-name"><strong>{job.videoPath.split(/[\\/]/).pop()}</strong><span>{job.stage} · {job.message}</span>{job.lastError && <span className="status-text unmatched">{job.lastError}</span>}</div><div className="progress-track"><div style={{ width: `${job.percent ?? 0}%` }} /></div><strong className="progress-value">{job.percent === undefined ? job.status : `${job.percent}%`}</strong>{["queued", "running"].includes(job.status) && <button className="icon-button" onClick={() => void invoke("cancel_ai_job", { jobId: job.id })} aria-label="Cancel generation"><Square size={14} /></button>}</div>) : <div className="studio-empty"><BrainCircuit size={22} /><span>Generated jobs will appear here with actual backend stage updates</span></div>}</div></section>
+      {selectedJob?.segments && <SubtitleEditor job={selectedJob} outputFormat={outputFormat} onExport={exportEdited} />}
+      <div className="capability-strip"><span><span className={capabilities?.ffmpeg.available ? "dot ready" : "dot"} />FFmpeg {capabilities?.ffmpeg.available ? "ready" : "missing"}</span><span><span className={capabilities?.whisper.available ? "dot ready" : "dot"} />whisper.cpp {capabilities?.whisper.available ? "ready" : "missing"}</span><span><span className={capabilities?.translator.available ? "dot ready" : "dot"} />Offline translation {capabilities?.translator.available ? "ready" : "optional / not installed"}</span><span><span className={capabilities?.mkvmerge.available ? "dot ready" : "dot"} />mkvmerge {capabilities?.mkvmerge.available ? "ready" : "missing"}</span></div>
+    </section>
+  );
+}
+
+function SubtitleEditor({ job, outputFormat, onExport }: { job: AiJobSnapshot; outputFormat: "srt" | "vtt"; onExport: (job: AiJobSnapshot, segments: SubtitleSegment[]) => Promise<void> }) {
+  const [segments, setSegments] = useState(job.segments ?? []);
+  useEffect(() => setSegments(job.segments ?? []), [job.id, job.segments]);
+  return <section className="studio-panel editor-panel"><div className="studio-panel-title"><div><Save size={17} /><strong>Subtitle review</strong></div><button className="button small" onClick={() => void onExport(job, segments)}><Save size={14} /> Export {outputFormat.toUpperCase()}</button></div><p className="editor-hint">Edit text only; original timestamps remain attached to the source speech segments.</p><div className="subtitle-editor">{segments.map((segment, index) => <div className="subtitle-edit-row" key={segment.id}><span>{index + 1}</span><code>{formatEditorTime(segment.startMs)} → {formatEditorTime(segment.endMs)}</code><textarea value={segment.text} onChange={(event) => setSegments((current) => current.map((item) => item.id === segment.id ? { ...item, text: event.target.value } : item))} rows={2} /></div>)}</div></section>;
+}
+
+function formatEditorTime(milliseconds: number) { const totalSeconds = Math.floor(milliseconds / 1000); const hours = Math.floor(totalSeconds / 3600); const minutes = Math.floor((totalSeconds % 3600) / 60); const seconds = totalSeconds % 60; return `${String(hours).padStart(2, "0")} : ${String(minutes).padStart(2, "0")} : ${String(seconds).padStart(2, "0")}`; }
 
 function FilePanel({ title, count, kind, files, icon, onAdd, onDrop, onRemove }: {
   title: string;

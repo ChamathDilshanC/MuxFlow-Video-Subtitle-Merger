@@ -9,14 +9,16 @@ This index identifies the repository's project documentation and evidence status
 3. [Product requirements](PRD.md)
 4. [Architecture](ARCHITECTURE.md)
 5. [Design system](DESIGN_SYSTEM.md)
-6. [Contributing](../CONTRIBUTING.md)
-7. [Maintainer roster](../CONTRIBUTORS.md)
+6. [Offline AI system](AI_SYSTEM.md)
+7. [Contributing](../CONTRIBUTING.md)
+8. [Maintainer roster](../CONTRIBUTORS.md)
 
 ## Documentation
 
 - [Product requirements](PRD.md)
 - [Architecture](ARCHITECTURE.md)
 - [Design system](DESIGN_SYSTEM.md)
+- [Offline AI system](AI_SYSTEM.md)
 - [Contributing](../CONTRIBUTING.md)
 - [Maintainer roster](../CONTRIBUTORS.md)
 

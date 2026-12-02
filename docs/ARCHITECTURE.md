@@ -613,4 +613,26 @@ Bundle engine + dependencies legally and completely, stage with pinned checksums
 - MKVToolNix official `mkvmerge` manual: https://mkvtoolnix.download/doc/mkvmerge.html
 - MKVToolNix official downloads: https://mkvtoolnix.download/downloads.html
 
+## 16. Implemented offline AI extension
+
+The AI Subtitle Studio is a Rust-orchestrated extension of the existing desktop boundary. The WebView owns selection, settings, job rendering, and text review; Rust owns filesystem validation, tool discovery, subprocess lifecycle, job events, subtitle domain validation, persistence-ready job directories, and mux verification.
+
+```mermaid
+flowchart LR
+    UI[AI Subtitle Studio] -->|typed Tauri command| JOB[Sequential AI worker]
+    JOB --> PROBE[ffprobe media probe]
+    JOB --> EXTRACT[ffmpeg 16 kHz mono WAV]
+    EXTRACT --> ASR[whisper.cpp multilingual ASR]
+    ASR --> SUB[Subtitle domain + SRT/VTT validator]
+    SUB --> TRANS[Optional offline translator helper]
+    TRANS --> SUB
+    SUB --> EXPORT[Atomic subtitle export]
+    EXPORT --> MUX[Existing mkvmerge verifier]
+    JOB -->|muxflow://ai-job| UI
+```
+
+The implementation does not bundle or download model files. Capability discovery reports FFmpeg, ffprobe, whisper.cpp, the translator helper, mkvmerge, and discovered model readiness independently. The default worker is one heavy job at a time; cancellation sets a per-job flag and terminates the active Windows process tree. A translator helper must accept `--input-json` and `--output-json`, preserve segment count/order, and return text only; timestamps stay attached to source segments.
+
+See [AI_SYSTEM.md](AI_SYSTEM.md) for runtime paths, model policy, the helper contract, official upstream references, and release blockers.
+
 **Architectural decision summary:** build a small, offline, high-trust desktop app; make matching explainable and correct; use a Rust-managed `mkvmerge` engine with no default re-encoding; produce and verify a clean Windows NSIS setup installer before calling the product complete.

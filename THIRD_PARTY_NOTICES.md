@@ -21,6 +21,12 @@ React is MIT licensed.
 
 The MuxFlow logo is an original mark that incorporates the Iconoir `media-video` glyph, licensed under the MIT License. The glyph was sourced from the [Iconoir repository](https://github.com/iconoir-icons/iconoir/blob/39834e3f193bc0cca2c36bebb6a650471977433d/icons/regular/media-video.svg). See the [Iconoir MIT license](https://github.com/iconoir-icons/iconoir/blob/main/LICENSE).
 
+## AI runtime and models
+
+The repository does not bundle FFmpeg, whisper.cpp, Whisper model files, a translator helper, or NLLB model files in the AI feature branch. Users or a release process must separately verify and stage each native payload before redistribution. The whisper.cpp project is available at https://github.com/ggml-org/whisper.cpp.
+
+The Meta `facebook/nllb-200-distilled-600M` model is marked `CC-BY-NC-4.0` and its model card says it is a research model not released for production deployment. MuxFlow therefore does not bundle or automatically download it; the Model Manager treats it as an optional user-imported, non-commercial model and surfaces the license warning. See https://huggingface.co/facebook/nllb-200-distilled-600M and https://creativecommons.org/licenses/by-nc/4.0/.
+
 ## Rust and npm dependencies
 
 Generated dependency lockfiles record package versions and transitive dependencies. Review each dependency's license before commercial or public redistribution.

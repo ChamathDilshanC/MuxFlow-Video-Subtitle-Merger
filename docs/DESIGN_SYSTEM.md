@@ -116,3 +116,14 @@ Queue rows retain completed jobs when failures are retried. A retry displays the
 | Ctrl+Enter | Merge ready jobs |
 | Delete | Remove selection |
 | Escape | Close modal |
+
+## AI Subtitle Studio
+
+The implemented AI workspace uses the same dark navy/mint tokens and desktop-first density as the merger workspace. Its primary regions are:
+
+- Video queue with selectable rows and episode metadata.
+- Generation settings with audio track, source language, ASR model, target language pills, format, CPU thread control, output folder, and model import actions.
+- Job list whose stage and percentage originate from Rust events; unavailable tools are labeled rather than represented by fake progress.
+- Subtitle review editor with stable cue IDs, source timing, editable text, and SRT/VTT export.
+
+AI states use the existing semantic status language: `ready` (mint), `optional / not installed` (muted), `translation unavailable` (amber), `failed` (coral), and `completed` (mint). Controls remain keyboard-operable, focusable, and labeled; checkbox language pills retain native input semantics. Timing remains read-only in the first editor implementation so a text correction cannot accidentally change alignment.
