@@ -631,7 +631,7 @@ flowchart LR
     JOB -->|muxflow://ai-job| UI
 ```
 
-The implementation does not bundle or download model files. Capability discovery reports FFmpeg, ffprobe, whisper.cpp, the translator helper, mkvmerge, and discovered model readiness independently. The default worker is one heavy job at a time; cancellation sets a per-job flag and terminates the active Windows process tree. A translator helper must accept `--input-json` and `--output-json`, preserve segment count/order, and return text only; timestamps stay attached to source segments.
+The implementation bundles the official whisper.cpp Windows x64 CPU runtime and a PyInstaller-built CTranslate2/SentencePiece translator executable, but does not bundle translation or Whisper model files. The model manager offers HTTPS downloads for the two verified Whisper ggml files and checksum-verifies them before atomic installation; NLLB is import-only because its current license is non-commercial. Capability discovery reports FFmpeg, ffprobe, whisper.cpp, the translator helper, mkvmerge, and discovered model readiness independently. The default worker is one heavy job at a time; cancellation sets a per-job flag and terminates the active Windows process tree. A translator helper must accept `--input-json` and `--output-json`, preserve segment count/order, and return text only; timestamps stay attached to source segments.
 
 See [AI_SYSTEM.md](AI_SYSTEM.md) for runtime paths, model policy, the helper contract, official upstream references, and release blockers.
 

@@ -15,8 +15,8 @@ Download the latest Windows x64 installer from the [MuxFlow 1.0.2 GitHub Release
 ## Product Status
 
 - **Implemented:** Tauri v2 desktop shell, React/TypeScript UI, Rust import/pairing/queue services, automatic episode matching, retry processing that preserves completed jobs and previous failure details, AI Subtitle Studio, subtitle timing validation/export, local-tool capability detection, batch AI job orchestration, and optional soft-track MKV muxing.
-- **Verified:** Frontend typecheck/build/tests and Rust formatting/tests. Native AI generation remains capability-dependent: FFmpeg, whisper.cpp, a local translator helper, and user-installed model files are not present in this repository snapshot.
-- **Existing release:** v1.0.2 merge-only NSIS installer and bundled MKVToolNix runtime remain available. The AI feature is not represented as part of that already-built installer until native tool packaging and license review are completed.
+- **Verified:** Frontend typecheck/build/tests and Rust tests. A real Korean test clip completed Whisper Small transcription, offline NLLB-backed Korean→Sinhala translation, UTF-8 SRT generation, and MKV subtitle muxing. Whisper and the standalone translator runtime are now staged in the AI-enabled installer build; models remain per-user cache assets.
+- **Release blocker:** The optimized release executable currently crashes on this Windows host with `0xc00000fd` before opening. The AI-enabled NSIS artifact was produced, but it is not claimed as clean-machine verified until that startup issue is fixed.
 - **Clean VM check:** Pending; installer and engine should be smoke-tested on a Windows machine without MKVToolNix installed.
 
 ## Target Platform
@@ -55,6 +55,9 @@ src/
 src-tauri/
   src/                Rust import, pairing, merge, AI orchestration, and subtitle services
   icons/              Windows app and installer branding
+tools/
+  muxflow-translator/  Offline CTranslate2/SentencePiece helper source and pinned build inputs
+  build-ai-runtime.ps1 Standalone translator packaging script
 docs/
   README.md           Documentation index
   ARCHITECTURE.md     System architecture and implementation blueprint
@@ -73,6 +76,9 @@ npm test
 cargo test --manifest-path src-tauri/Cargo.toml
 npm run lint
 npm run tauri:build -- --bundles nsis
+
+# Build the standalone translator runtime (build machine only)
+powershell -ExecutionPolicy Bypass -File .\tools\build-ai-runtime.ps1 -Python <python-path>
 ```
 
 The Windows NSIS artifact is generated at `src-tauri/target/release/bundle/nsis/MuxFlow_1.0.2_x64-setup.exe`.

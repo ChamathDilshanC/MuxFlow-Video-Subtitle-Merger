@@ -953,7 +953,8 @@ pub fn run() {
             ai::cancel_ai_job,
             ai::get_ai_job,
             ai::export_subtitle,
-            ai::import_ai_model
+            ai::import_ai_model,
+            ai::download_ai_model
         ])
         .run(tauri::generate_context!())
         .expect("error while running MuxFlow");

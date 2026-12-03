@@ -13,8 +13,10 @@ use crate::{
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use std::{
     fs,
+    io::{Read, Write},
     path::{Path, PathBuf},
     process::Stdio,
     sync::{
@@ -34,6 +36,17 @@ const LANGUAGE_OPTIONS: &[(&str, &str, &str, &str)] = &[
     ("hin", "Hindi", "hi", "hin_Deva"),
     ("jpn", "Japanese", "ja", "jpn_Jpan"),
 ];
+
+const WHISPER_SMALL_URL: &str =
+    "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin";
+const WHISPER_SMALL_SHA256: &str =
+    "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b";
+const WHISPER_SMALL_SIZE: u64 = 487_601_967;
+const WHISPER_BASE_URL: &str =
+    "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin";
+const WHISPER_BASE_SHA256: &str =
+    "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe";
+const WHISPER_BASE_SIZE: u64 = 147_951_465;
 
 #[derive(Debug)]
 struct ProcessResult {
@@ -274,8 +287,41 @@ pub fn import_ai_model(
         if !name.ends_with(".bin") {
             return Err("Whisper models must be .bin files".to_string());
         }
+        let (expected_size, expected_sha256) = match name {
+            "ggml-small.bin" => (WHISPER_SMALL_SIZE, WHISPER_SMALL_SHA256),
+            "ggml-base.bin" => (WHISPER_BASE_SIZE, WHISPER_BASE_SHA256),
+            _ => return Err(
+                "Only the official multilingual Whisper Small or Base model files are supported"
+                    .to_string(),
+            ),
+        };
+        let actual_size = fs::metadata(&source)
+            .map_err(|error| error.to_string())?
+            .len();
+        if actual_size != expected_size {
+            return Err(format!(
+                "Model size mismatch: expected {expected_size} bytes, received {actual_size}"
+            ));
+        }
+        let actual_sha256 = sha256_file(&source)?;
+        if actual_sha256 != expected_sha256 {
+            return Err(format!(
+                "Model checksum mismatch: expected {expected_sha256}, received {actual_sha256}"
+            ));
+        }
         root.join("whisper").join(name)
     } else {
+        if !source.is_dir()
+            || !source.join("model.bin").is_file()
+            || !source.join("config.json").is_file()
+            || !source.join("tokenizer.json").is_file()
+            || !source.join("sentencepiece.bpe.model").is_file()
+        {
+            return Err(
+                "The translation model must be a local CTranslate2 NLLB directory containing model.bin, config.json, tokenizer.json, and sentencepiece.bpe.model"
+                    .to_string(),
+            );
+        }
         root.join("translation").join("nllb-200-distilled-600M")
     };
     if source.is_dir() {
@@ -285,6 +331,92 @@ pub fn import_ai_model(
             .map_err(|error| error.to_string())?;
         fs::copy(&source, &destination).map_err(|error| error.to_string())?;
     }
+    Ok(destination.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+pub fn download_ai_model(app: AppHandle, model_id: String) -> Result<String, String> {
+    let (url, expected_size, expected_sha256, filename) = match model_id.as_str() {
+        "whisper-small" => (
+            WHISPER_SMALL_URL,
+            WHISPER_SMALL_SIZE,
+            WHISPER_SMALL_SHA256,
+            "ggml-small.bin",
+        ),
+        "whisper-base" => (
+            WHISPER_BASE_URL,
+            WHISPER_BASE_SIZE,
+            WHISPER_BASE_SHA256,
+            "ggml-base.bin",
+        ),
+        "nllb-200-distilled-600M" => {
+            return Err(
+                "NLLB is license-restricted and must be imported from a user-authorized local source; MuxFlow does not download or redistribute it".to_string(),
+            )
+        }
+        _ => return Err(format!("Unknown AI model: {model_id}")),
+    };
+    let root = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?
+        .join("models")
+        .join("whisper");
+    fs::create_dir_all(&root).map_err(|error| error.to_string())?;
+    let destination = root.join(filename);
+    let partial = destination.with_extension("bin.partial");
+    let client = reqwest::blocking::Client::builder()
+        .user_agent("MuxFlow/1.0 offline-model-installer")
+        .build()
+        .map_err(|error| format!("Could not initialize secure model downloader: {error}"))?;
+    let mut response = client
+        .get(url)
+        .send()
+        .map_err(|error| format!("Could not download {model_id}: {error}"))?;
+    if !response.status().is_success() {
+        return Err(format!("Model server returned HTTP {}", response.status()));
+    }
+    if let Some(content_length) = response.content_length() {
+        if content_length != expected_size {
+            return Err(format!(
+                "Model size header mismatch: expected {expected_size} bytes, received {content_length}"
+            ));
+        }
+    }
+    let mut file = fs::File::create(&partial).map_err(|error| error.to_string())?;
+    let mut hasher = Sha256::new();
+    let mut total = 0_u64;
+    let mut buffer = [0_u8; 1024 * 1024];
+    loop {
+        let read = response
+            .read(&mut buffer)
+            .map_err(|error| format!("Model download failed: {error}"))?;
+        if read == 0 {
+            break;
+        }
+        total = total.saturating_add(read as u64);
+        if total > expected_size {
+            let _ = fs::remove_file(&partial);
+            return Err("Downloaded model is larger than the verified manifest".to_string());
+        }
+        file.write_all(&buffer[..read])
+            .map_err(|error| error.to_string())?;
+        hasher.update(&buffer[..read]);
+    }
+    file.flush().map_err(|error| error.to_string())?;
+    drop(file);
+    let actual_sha256 = format!("{:x}", hasher.finalize());
+    if total != expected_size || actual_sha256 != expected_sha256 {
+        let _ = fs::remove_file(&partial);
+        return Err(format!(
+            "Model integrity check failed: expected {expected_sha256} ({expected_size} bytes), received {actual_sha256} ({total} bytes)"
+        ));
+    }
+    if destination.exists() {
+        fs::remove_file(&destination)
+            .map_err(|error| format!("Could not replace the existing verified model: {error}"))?;
+    }
+    fs::rename(&partial, &destination).map_err(|error| error.to_string())?;
     Ok(destination.to_string_lossy().to_string())
 }
 
@@ -1128,4 +1260,18 @@ fn copy_directory(source: &Path, destination: &Path) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+fn sha256_file(path: &Path) -> Result<String, String> {
+    let mut file = fs::File::open(path).map_err(|error| error.to_string())?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0_u8; 1024 * 1024];
+    loop {
+        let read = file.read(&mut buffer).map_err(|error| error.to_string())?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    Ok(format!("{:x}", hasher.finalize()))
 }

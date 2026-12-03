@@ -23,7 +23,9 @@ The MuxFlow logo is an original mark that incorporates the Iconoir `media-video`
 
 ## AI runtime and models
 
-The repository does not bundle FFmpeg, whisper.cpp, Whisper model files, a translator helper, or NLLB model files in the AI feature branch. Users or a release process must separately verify and stage each native payload before redistribution. The whisper.cpp project is available at https://github.com/ggml-org/whisper.cpp.
+The AI-enabled branch bundles the official whisper.cpp Windows x64 CPU runtime and a PyInstaller-built translator helper. The helper contains CTranslate2 4.9.1 under Apache-2.0, SentencePiece 0.2.3 under Apache-2.0, NumPy under BSD-3-Clause, PyYAML under MIT, and their preserved package metadata/license files. The complete runtime notice is at `src-tauri/resources/ai/THIRD_PARTY_NOTICES.txt`. The whisper.cpp project is available at https://github.com/ggml-org/whisper.cpp.
+
+FFmpeg/ffprobe are still discovered from the user's Windows installation or PATH and are not bundled by this branch. Whisper and NLLB model files are also separate model assets.
 
 The Meta `facebook/nllb-200-distilled-600M` model is marked `CC-BY-NC-4.0` and its model card says it is a research model not released for production deployment. MuxFlow therefore does not bundle or automatically download it; the Model Manager treats it as an optional user-imported, non-commercial model and surfaces the license warning. See https://huggingface.co/facebook/nllb-200-distilled-600M and https://creativecommons.org/licenses/by-nc/4.0/.
 

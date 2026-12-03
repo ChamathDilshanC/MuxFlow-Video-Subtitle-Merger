@@ -8,6 +8,7 @@ import {
   BrainCircuit,
   Check,
   Cpu,
+  Download,
   FolderOpen,
   HardDrive,
   Languages,
@@ -489,6 +490,18 @@ function AiSubtitleStudio({ videos, outputDirectory: initialOutputDirectory, onA
     }
   }
 
+  async function downloadModel(id: "whisper-small" | "whisper-base") {
+    setNotice("Downloading and verifying the official Whisper model…");
+    try {
+      await invoke("download_ai_model", { modelId: id });
+      setCapabilities(await invoke<AiCapabilities>("get_ai_capabilities_command"));
+      setModelId(id);
+      setNotice(`${id === "whisper-small" ? "Whisper Small" : "Whisper Base"} is installed and checksum-verified.`);
+    } catch (error) {
+      setNotice(String(error));
+    }
+  }
+
   async function exportEdited(job: AiJobSnapshot, segments: SubtitleSegment[]) {
     if (!outputDirectory) return;
     const base = job.videoPath.split(/[\\/]/).pop()?.replace(/\.[^.]+$/, "") ?? "subtitle";
@@ -526,7 +539,7 @@ function AiSubtitleStudio({ videos, outputDirectory: initialOutputDirectory, onA
           <div className="studio-options"><label className="check-option"><input type="checkbox" checked={includeOriginal} onChange={(event) => setIncludeOriginal(event.target.checked)} /><span>Keep original-language subtitles</span></label><label className="check-option"><input type="checkbox" checked={muxOutput} onChange={(event) => setMuxOutput(event.target.checked)} /><span>Embed soft tracks into MKV</span></label></div>
           <div className="resource-control"><Cpu size={15} /><label><span>CPU threads: {threads}</span><input type="range" min="1" max={Math.max(1, capabilities?.recommendedThreads ?? 6)} value={threads} onChange={(event) => setThreads(Number(event.target.value))} /></label><small>One heavy job at a time on the CPU baseline.</small></div>
           <button className="output-button studio-output" onClick={() => void onChooseOutput()}><FolderOpen size={17} /><span><small>Output folder</small>{outputDirectory || "Choose output folder"}</span><ChevronDown size={15} /></button>
-          <div className="model-actions"><button className="button ghost small" onClick={() => void importModel("asr")}><HardDrive size={14} /> Import Whisper model</button><button className="button ghost small" onClick={() => void importModel("translation")}><HardDrive size={14} /> Import translator</button></div>
+          <div className="model-actions"><button className="button ghost small" onClick={() => void downloadModel("whisper-small")}><Download size={14} /> Download Small</button><button className="button ghost small" onClick={() => void downloadModel("whisper-base")}><Download size={14} /> Download Base</button><button className="button ghost small" onClick={() => void importModel("asr")}><HardDrive size={14} /> Import Whisper</button><button className="button ghost small" onClick={() => void importModel("translation")}><HardDrive size={14} /> Import translator</button></div>
         </section>
       </div>
       <section className="studio-panel job-panel"><div className="studio-panel-title"><div><LoaderCircle size={17} /><strong>Generation jobs</strong></div><span>{jobs.filter((job) => job.status === "completed").length} completed · {jobs.filter((job) => job.status === "failed").length} failed</span></div><div className="ai-job-list">{jobs.length ? jobs.map((job) => <div className="ai-job-row" key={job.id}><StatusIcon status={job.status === "completed" ? "matched" : job.status === "failed" ? "conflict" : "needs_review"} /><div className="queue-name"><strong>{job.videoPath.split(/[\\/]/).pop()}</strong><span>{job.stage} · {job.message}</span>{job.lastError && <span className="status-text unmatched">{job.lastError}</span>}</div><div className="progress-track"><div style={{ width: `${job.percent ?? 0}%` }} /></div><strong className="progress-value">{job.percent === undefined ? job.status : `${job.percent}%`}</strong>{["queued", "running"].includes(job.status) && <button className="icon-button" onClick={() => void invoke("cancel_ai_job", { jobId: job.id })} aria-label="Cancel generation"><Square size={14} /></button>}</div>) : <div className="studio-empty"><BrainCircuit size={22} /><span>Generated jobs will appear here with actual backend stage updates</span></div>}</div></section>

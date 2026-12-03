@@ -1,0 +1,44 @@
+MuxFlow AI runtime notices
+
+The whisper.cpp Windows x64 CPU runtime in this directory was obtained from
+the official ggml-org/whisper.cpp release asset `whisper-bin-x64.zip`, tag
+`b5907` (whisper.cpp reports version 1.9.6). Release asset SHA-256:
+ECCA07B277D943E9B9F4712856A144B857271A6B333104E511E1988E80DB582B
+
+whisper.cpp and its bundled ggml runtime components are distributed under the
+MIT License. The complete notice is reproduced below.
+
+MIT License
+
+Copyright (c) 2023-2026 The ggml authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Source: https://github.com/ggml-org/whisper.cpp
+
+The standalone `muxflow-translator.exe` is built with CTranslate2 4.9.1
+(Apache-2.0), SentencePiece 0.2.3 (Apache-2.0), NumPy (BSD-3-Clause), and
+PyYAML (MIT). The PyInstaller payload retains the package metadata and license
+files under its `_internal` directory; review those files before changing the
+dependency set.
+
+The Whisper ggml model files are separate user-installed assets. Their model
+terms and upstream notices are not replaced by the whisper.cpp runtime license.
+MuxFlow does not bundle NLLB-200 translation model files. NLLB-200 distilled
+600M is CC-BY-NC-4.0 and is restricted to permitted non-commercial use.

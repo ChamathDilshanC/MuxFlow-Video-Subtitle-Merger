@@ -149,13 +149,13 @@ The following requirements extend the merge-only MVP without removing manual sub
 | ID | Requirement | Evidence status |
 |---|---|---|
 | FR-AI-001 | Users can select videos, audio tracks, source language, target languages, ASR preset, output format, output folder, and optional original subtitles in AI Subtitle Studio. | Implemented in the React workspace; native capability availability is shown explicitly. |
-| FR-AI-002 | Generation runs outside the WebView through local FFmpeg/whisper.cpp process adapters and emits per-job stage state. | Implemented; native execution is unverified until the required local binaries and models are installed. |
+| FR-AI-002 | Generation runs outside the WebView through local FFmpeg/whisper.cpp process adapters and emits per-job stage state. | Implemented; real whisper.cpp execution and the standalone translator were verified on the validation host. |
 | FR-AI-003 | Source timestamps are retained through translation and validated before SRT/VTT export. | Implemented and covered by Rust subtitle tests. |
 | FR-AI-004 | Generated tracks may be muxed into MKV with mkvmerge without video/audio transcoding. | Implemented; requires the existing verified mkvmerge engine and a generated subtitle. |
 | FR-AI-005 | Users can edit generated text and export a corrected SRT or VTT. | Implemented; timing split/merge and playback synchronization are proposed. |
 | FR-AI-006 | Missing tools/models produce actionable availability errors and do not disable merge-only workflows. | Implemented by capability reporting and independent UI navigation. |
-| FR-AI-007 | A release may bundle only native tools/models whose redistribution and license obligations have been independently approved. | Open question; AI payloads are intentionally not bundled. |
+| FR-AI-007 | A release may bundle only native tools/models whose redistribution and license obligations have been independently approved. | Partially implemented: MIT whisper.cpp runtime and notices are bundled; NLLB remains user-imported and non-commercial. |
 
 ### AI non-goals and acceptance gates
 
-Cloud APIs, telemetry, automatic first-run downloads, silent English translation through Whisper, and commercial redistribution of the CC-BY-NC NLLB model are out of scope. Final AI acceptance remains blocked until a real CPU-only Windows test runs Korean transcription, approved local Korean→Sinhala translation, subtitle export, selectable MKV muxing, offline network verification, and clean-machine installer verification.
+Cloud APIs, telemetry, silent English translation through Whisper, and commercial redistribution of the CC-BY-NC NLLB model are out of scope. A real CPU-only Korean→Sinhala test, subtitle export, and selectable MKV muxing are now verified. Clean-machine installer verification remains blocked by a release startup stack overflow on the validation host and the absence of a clean Windows machine.
