@@ -34,7 +34,8 @@
       "icons/icon.png"
     ],
     "resources": [
-      "resources/mkvtoolnix/*"
+      "resources/mkvtoolnix/*",
+      "resources/ai/**/*"
     ],
     "windows": {
       "certificateThumbprint": null,

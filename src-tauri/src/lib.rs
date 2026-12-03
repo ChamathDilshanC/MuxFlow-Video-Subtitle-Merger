@@ -1,4 +1,6 @@
+mod ai;
 mod models;
+mod subtitle;
 
 use models::{EngineStatus, ImportedFile, MergeJob, MergeOptions, Pair, QueueSnapshot, Settings};
 use regex::Regex;
@@ -26,6 +28,8 @@ struct InnerState {
     subtitles: Vec<ImportedFile>,
     queue: QueueSnapshot,
     cancel_flags: HashMap<String, Arc<std::sync::atomic::AtomicBool>>,
+    ai_jobs: HashMap<String, models::AiJobSnapshot>,
+    ai_cancel_flags: HashMap<String, Arc<std::sync::atomic::AtomicBool>>,
     active_pid: Option<u32>,
 }
 
@@ -41,6 +45,8 @@ impl Default for AppState {
                     canceled: false,
                 },
                 cancel_flags: HashMap::new(),
+                ai_jobs: HashMap::new(),
+                ai_cancel_flags: HashMap::new(),
                 active_pid: None,
             })),
         }
@@ -940,7 +946,15 @@ pub fn run() {
             get_queue_snapshot,
             get_settings,
             save_settings,
-            open_output_folder
+            open_output_folder,
+            ai::get_ai_capabilities_command,
+            ai::probe_media,
+            ai::start_ai_batch,
+            ai::cancel_ai_job,
+            ai::get_ai_job,
+            ai::export_subtitle,
+            ai::import_ai_model,
+            ai::download_ai_model
         ])
         .run(tauri::generate_context!())
         .expect("error while running MuxFlow");

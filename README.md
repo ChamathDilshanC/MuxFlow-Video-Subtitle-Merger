@@ -4,7 +4,7 @@
 
 <h1 align="center">MuxFlow — Video &amp; Subtitle Merger</h1>
 
-MuxFlow is an offline-first Windows desktop application for pairing video and subtitle files and remuxing one MKV output per video.
+MuxFlow is an offline-first Windows desktop application for pairing video and subtitle files, generating local time-coded subtitles, and remuxing one MKV output per video.
 
 ## Download
 
@@ -14,8 +14,9 @@ Download the latest Windows x64 installer from the [MuxFlow 1.0.2 GitHub Release
 
 ## Product Status
 
-- **Implemented:** Tauri v2 desktop shell, React/TypeScript UI, Rust import/pairing/queue services, automatic episode matching for normalized release names, retry processing that preserves completed jobs and previous failure details, NSIS installer, and bundled MKVToolNix runtime.
-- **Verified:** v1.0.2 frontend build/tests, Rust formatting/tests/Clippy, Windows release build, NSIS installer generation, and installer/package checksum validation.
+- **Implemented:** Tauri v2 desktop shell, React/TypeScript UI, Rust import/pairing/queue services, automatic episode matching, retry processing that preserves completed jobs and previous failure details, AI Subtitle Studio, subtitle timing validation/export, local-tool capability detection, batch AI job orchestration, and optional soft-track MKV muxing.
+- **Verified:** Frontend typecheck/build/tests and Rust tests. A real Korean test clip completed Whisper Small transcription, offline NLLB-backed Korean→Sinhala translation, UTF-8 SRT generation, and MKV subtitle muxing. Whisper and the standalone translator runtime are now staged in the AI-enabled installer build; models remain per-user cache assets.
+- **Release blocker:** The optimized release executable currently crashes on this Windows host with `0xc00000fd` before opening. The AI-enabled NSIS artifact was produced, but it is not claimed as clean-machine verified until that startup issue is fixed.
 - **Clean VM check:** Pending; installer and engine should be smoke-tested on a Windows machine without MKVToolNix installed.
 
 ## Target Platform
@@ -25,7 +26,7 @@ Download the latest Windows x64 installer from the [MuxFlow 1.0.2 GitHub Release
 - One MKV output per source video
 - Default no re-encoding; use `mkvmerge` for remuxing
 
-## Proposed Technology Stack
+## Technology Stack
 
 - Tauri v2
 - React + TypeScript + Vite
@@ -33,6 +34,9 @@ Download the latest Windows x64 installer from the [MuxFlow 1.0.2 GitHub Release
 - Zustand
 - Rust
 - MKVToolNix `mkvmerge`
+- FFmpeg/ffprobe for local media probing and 16 kHz mono extraction
+- whisper.cpp for local multilingual ASR when a verified executable and ggml model are installed
+- An explicit offline translator-helper contract for CTranslate2/NLLB-compatible local installations
 - Vitest, React Testing Library, Rust tests, and Windows end-to-end smoke tests
 - Tauri NSIS installer
 
@@ -46,15 +50,20 @@ CONTRIBUTORS.md       Maintainer roster
 public/
   muxflow-logo.svg    Shared logo and browser favicon
 src/
-  App.tsx             Desktop workspace and queue UI
+  App.tsx             Merger and AI Subtitle Studio workspaces
+  types.ts            Frontend contracts for merge and AI jobs
 src-tauri/
-  src/                Rust import, pairing, and merge services
+  src/                Rust import, pairing, merge, AI orchestration, and subtitle services
   icons/              Windows app and installer branding
+tools/
+  muxflow-translator/  Offline CTranslate2/SentencePiece helper source and pinned build inputs
+  build-ai-runtime.ps1 Standalone translator packaging script
 docs/
   README.md           Documentation index
   ARCHITECTURE.md     System architecture and implementation blueprint
   PRD.md              Product requirements
   DESIGN_SYSTEM.md    UI and interaction standards
+  AI_SYSTEM.md        Offline AI runtime, model, and licensing contract
 ```
 
 ## Development Status
@@ -65,7 +74,11 @@ npm run tauri:dev
 npm run build
 npm test
 cargo test --manifest-path src-tauri/Cargo.toml
+npm run lint
 npm run tauri:build -- --bundles nsis
+
+# Build the standalone translator runtime (build machine only)
+powershell -ExecutionPolicy Bypass -File .\tools\build-ai-runtime.ps1 -Python <python-path>
 ```
 
 The Windows NSIS artifact is generated at `src-tauri/target/release/bundle/nsis/MuxFlow_1.0.2_x64-setup.exe`.
@@ -76,6 +89,7 @@ The Windows NSIS artifact is generated at `src-tauri/target/release/bundle/nsis/
 - [Product requirements](docs/PRD.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Design system](docs/DESIGN_SYSTEM.md)
+- [Offline AI system](docs/AI_SYSTEM.md)
 - [Contributing](CONTRIBUTING.md)
 
 ## License
